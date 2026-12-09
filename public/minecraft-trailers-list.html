@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>try{var season=localStorage.getItem('seasonPreference');document.documentElement.setAttribute('data-season',['autumn','normal','winter'].includes(season)?season:'autumn');}catch(e){document.documentElement.setAttribute('data-season','autumn');}</script>
+<script>try{var season=localStorage.getItem('seasonPreference');document.documentElement.setAttribute('data-season',['autumn','normal','winter','sift'].includes(season)?season:'winter');}catch(e){document.documentElement.setAttribute('data-season','winter');}</script>
 
 <script>(function(){var r=document.documentElement;r.classList.add('no-anim');try{var t=localStorage.getItem('themePreference');r.setAttribute('data-theme',t==='dark'||t==='light'?t:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));}catch(e){}document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){requestAnimationFrame(function(){r.classList.remove('no-anim');});});});})();</script>
 <script>try{if(localStorage.getItem('snowPreference')==='off')document.documentElement.setAttribute('data-snow','off');}catch(e){}</script>
@@ -1787,6 +1787,47 @@ html[data-snow="off"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, fo
 .season-swatch.winter{background:linear-gradient(90deg,#213448 0 25%,#547792 25% 50%,#94B4C1 50% 75%,#EAE0CF 75% 100%)}
 
 </style>
+<style id="sift-theme">
+/* ===== Sift theme: pink + blue mix (light and dark) ===== */
+html[data-season="sift"]{
+ --ink:#1F4E6E;--ink-deep:#123450;--parchment:#EAF3F9;
+ --parchment-dim:rgba(240,168,180,.24);--ember:#B06070;
+ --ember-bright:#F0A8B4;--ember-text:#A04C64;--sky:#A8CCE4;
+ --sky-deep:#0C54B4;--charcoal:#16324A;
+ --line:rgba(31,78,110,.26);--line-light:rgba(234,243,249,.24);
+ --surface:#EAF3F9;--surface-alt:rgba(240,168,180,.24);
+ --text-strong:#16324A;--text-soft:rgba(22,50,74,.78);
+ --text-faint:rgba(22,50,74,.56);--border-c:rgba(31,78,110,.26);
+ --icon-color:#16324A;
+ --theme-shadow-rgb:18,52,80;--theme-cream-rgb:234,243,249;
+ --theme-accent-rgb:176,96,112;--theme-bright-rgb:240,168,180;
+ --theme-accent-deep-rgb:31,78,110;
+}
+html[data-season="sift"][data-theme="dark"]{
+ --surface:#0F2236;--surface-alt:#33284A;--text-strong:#F6EEF3;
+ --text-soft:rgba(246,238,243,.82);--text-faint:rgba(246,238,243,.58);
+ --border-c:rgba(240,168,180,.34);--line:rgba(240,168,180,.3);
+ --line-light:rgba(240,168,180,.3);--icon-color:#F0A8B4;--ember-text:#F6B8C4;
+ --ember:#C06A80;--ember-bright:#F6B8C4;--sky:#F0A8B4;--parchment-dim:rgba(240,168,180,.16);
+}
+html[data-season="sift"][data-theme="dark"] .feature-block{border-color:rgba(240,168,180,.4);}
+html[data-season="sift"][data-theme="dark"] .feature-block:hover{border-color:#F6B8C4;}
+html[data-season="sift"][data-theme="dark"] .hero::before{
+ background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(120,72,96,.14));
+}
+html[data-season="sift"] .hero::before{
+ background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(18,52,80,.08));
+}
+html[data-season="sift"] .feature-block{
+ background:rgba(18,52,80,.64);border-color:rgba(168,204,228,.3);
+}
+html[data-season="sift"] .feature-block:hover{
+ background:rgba(18,52,80,.8);border-color:rgba(240,168,180,.55);
+}
+html[data-season="sift"] .feature-btn{background:var(--parchment);color:var(--ink-deep);}
+html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
+.season-swatch.sift{background:linear-gradient(90deg,#1F4E6E 0 25%,#B06070 25% 50%,#F0A8B4 50% 75%,#A8CCE4 75% 100%)}
+</style>
 </head>
 <body>
 <div id="winter-snow-gif" aria-hidden="true"></div>
@@ -1847,9 +1888,10 @@ html[data-snow="off"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, fo
             </button>
             <div class="season-popover" id="seasonPopover" role="group" aria-label="Site themes" hidden>
               <div class="season-heading">Website theme</div>
-              <button type="button" class="season-option" data-season-option="autumn" aria-checked="true" role="radio"><span class="season-swatch autumn"></span>Autumn</button>
+              <button type="button" class="season-option" data-season-option="autumn" aria-checked="false" role="radio"><span class="season-swatch autumn"></span>Autumn</button>
               <button type="button" class="season-option" data-season-option="normal" aria-checked="false" role="radio"><span class="season-swatch normal"></span>Normal</button>
-              <button type="button" class="season-option" data-season-option="winter" aria-checked="false" role="radio"><span class="season-swatch winter"></span>Winter</button>
+              <button type="button" class="season-option" data-season-option="winter" aria-checked="true" role="radio"><span class="season-swatch winter"></span>Winter</button>
+              <button type="button" class="season-option" data-season-option="sift" aria-checked="false" role="radio"><span class="season-swatch sift"></span>Sift</button>
               <div class="snow-row" id="snowRow">
                 <button type="button" class="snow-toggle" id="snowToggle" role="switch" aria-checked="true" aria-label="Snow effect"><span>Snow</span><span class="snow-track"><span class="snow-thumb"></span></span></button>
               </div>
@@ -1914,7 +1956,8 @@ html[data-snow="off"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, fo
       </div>
     </div>
     <div class="foot-bottom">
-      <div>© 2026 The Minecraft Architect</div>
+      <div>© <span class="copyright-year">2027</span> The Minecraft Architect</div>
+      <script>document.querySelectorAll('.copyright-year').forEach(function(e){e.textContent=new Date().getFullYear();});</script>
       <div class="foot-social">
         <a href="https://discord.theminecraftarchitect.com">Discord</a>
         <a href="https://www.instagram.com/theminecraftarchitect1/">Instagram</a>
@@ -2565,7 +2608,7 @@ document.addEventListener('DOMContentLoaded',function(){
  const popover=document.getElementById('seasonPopover');
  if(!trigger||!popover)return;
  const options=[...popover.querySelectorAll('[data-season-option]')];
- function sync(){const active=root.getAttribute('data-season')||'autumn';options.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.seasonOption===active)));}
+ function sync(){const active=root.getAttribute('data-season')||'winter';options.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.seasonOption===active)));}
  let confirmationTimer=null,fadeTimer=null;
  function clearTimers(){clearTimeout(confirmationTimer);clearTimeout(fadeTimer);confirmationTimer=null;fadeTimer=null;}
  function close(immediate=true){
