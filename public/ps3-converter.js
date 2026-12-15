@@ -1,0 +1,112 @@
+(()=>{
+const API='/api/ps3', $=id=>document.getElementById(id), MAX=16*1024*1024, BATCH_MAX=24;
+const S={mode:'library',base:null,source:null,selected:new Map(),batch:new Map(),busy:false,pending:0,url:null,usedSlots:[]}; let worlds=[],libraryError='',capsReady=false,capsError='',caps={crossRegion:false,newSlot:false};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+async function request(path,opt){let r;try{r=await fetch(API+path,{credentials:'same-origin',...opt})}catch{throw Error('Could not reach the server. Check your connection and try again.')}
+ if(!r.ok){const d=await r.json().catch(()=>null);const err=Error((d?.error||(r.status===404?'The converter API is not deployed yet.':r.status===413?'That upload is too large.':'The server could not process this request.')).replace(/\bMiB\b/g,'megabytes'));err.status=r.status;err.retryAfter=Number(r.headers.get('Retry-After'))||60;throw err}return r;}
+async function api(path,opt){const r=await request(path,opt);try{return await r.json()}catch{throw Error('The converter API is not deployed or returned an invalid response.')}}
+const crossAllowed=()=>caps.crossRegion;
+const chosen=()=>S.mode==='library'?[...S.selected.values()]:S.source?[S.source]:[];
+const multiple=()=>S.mode==='library'&&S.selected.size>1;
+const newSlot=()=>caps.newSlot&&(multiple()||$('newSlot').checked);
+function sourceEdition(src){if(S.mode==='custom')return src?.titleId;const ids=src?.supportedTitleIds||[];return ids.includes(S.base?.titleId)?S.base.titleId:crossAllowed()?[...ids].sort()[0]:null;}
+function available(w){return !S.base||w.supportedTitleIds?.includes(S.base.titleId)||(crossAllowed()&&w.supportedTitleIds?.length);}
+function compatibility(){const b=S.base,src=chosen();if(!b||!src.length)return null;return src.every(w=>{const id=sourceEdition(w);return !!id&&(id===b.titleId||crossAllowed());})&&(!multiple()||caps.newSlot);}
+function summary(){const b=S.base,src=chosen(),ok=compatibility(),sourceIds=[...new Set(src.map(sourceEdition).filter(Boolean))],multi=multiple();const name=$('worldName').value.trim();const count=src.length;
+ const rows=[['Worlds to convert',multi?`${count} library worlds selected`:count?src[0].name:null],['Base world',b?.name],['Source edition',sourceIds.join(' / ')],['Your edition',b?.edition||b?.titleId],['Output save slot',newSlot()?(multi?'Separate slot for each world':'New slot (generated at conversion)'):b?.folder],['PS3 menu name',newSlot()?(multi?'Original world names':name||'Original save name'):b?.name]];
+ $('summary').replaceChildren(...rows.flatMap(([k,v])=>[el('dt',k),el('dd',v||'Not selected yet')]));
+ $('betaOptions').hidden=!caps.newSlot;$('slotRow').hidden=!caps.newSlot;$('nameRow').hidden=!newSlot()||multi;$('batchSlotNote').hidden=!multi;$('ackRow').hidden=newSlot();if(multi)$('newSlot').checked=true;
+ const badName=newSlot()&&!multi&&(new TextEncoder().encode(name).length>127||/[\x00-\x1f\x7f]/.test(name));
+ $('compat').textContent=!capsReady?(capsError||'Checking converter availability…'):ok===null?'Select your base world and at least one world to convert.':!ok?(multi&&!caps.newSlot?'Multiple worlds require separate save slots.':'One or more selected worlds are not compatible with your PS3 edition.'):badName?'The display name must contain at most 127 UTF-8 bytes and no control characters.':sourceIds.some(id=>id!==b.titleId)?'Selected worlds will be converted to your PS3 edition.':'Your PS3 edition matches.';
+ $('go').disabled=!capsReady||S.busy||S.pending>0||!ok||badName||(!newSlot()&&!$('ack').checked);
+ $('go').textContent=S.busy?'Converting…':S.batch.size&&multi?`Resume conversion (${S.batch.size}/${count})`:multi?`Convert ${count} worlds`:'Convert World';
+ document.querySelectorAll('[name=mode], .pc3-drop button, .pc3-drop select, #ack, #newSlot, #worldName, #q, #cat').forEach(x=>x.disabled=S.busy);$('newSlot').disabled=S.busy||multi;
+ document.querySelectorAll('.pc3-card').forEach(x=>x.disabled=S.busy||(!S.selected.has(x.dataset.worldId)&&(x.dataset.incompatible==='yes'||S.selected.size>=BATCH_MAX)));
+ $('clearSelection').disabled=S.busy||!S.selected.size;
+ $('selectAll').disabled=S.busy||S.selected.size>=BATCH_MAX||!shownWorlds().some(w=>available(w)&&!S.selected.has(w.id));
+}
+function clearOutput(){if(S.url)URL.revokeObjectURL(S.url);S.url=null;$('dl').removeAttribute('href');$('dl').hidden=true;$('nextWorld').hidden=true;$('status').textContent='';}
+function reset(){clearOutput();S.batch.clear();$('batchProgress').hidden=true;$('ack').checked=false;summary();}
+function appendFiles(f,key,files){f.append(key+'Paths',JSON.stringify(files.map(x=>x.webkitRelativePath||x.name)));files.forEach(x=>f.append(key,x,x.name));}
+function drop(box){const role=box.dataset.role,out=el('div'),pick=el('div');
+ const input=dir=>{const i=el('input');i.type='file';i.hidden=true;if(dir)i.webkitdirectory=true;else i.accept='.zip';i.onchange=()=>{send([...i.files]);i.value=''};const b=el('button',dir?'Choose save folder':'Choose ZIP file');b.type='button';b.onclick=()=>i.click();pick.append(b,i)};
+ input(false);input(true);const clear=el('button','Remove upload');clear.type='button';clear.dataset.clearRole=role;clear.onclick=()=>{seq++;S[role]=null;out.replaceChildren();reset();library()};pick.append(clear);box.append(el('p','Drop a ZIP here, or'),pick,out);
+ let seq=0;
+ async function send(files){if(!files.length||S.busy)return;const n=++seq;S[role]=null;reset();if(files.reduce((a,x)=>a+x.size,0)>MAX){out.replaceChildren(el('p','Maximum upload size is 16 megabytes.'));return;}S.pending++;summary();out.replaceChildren(el('p','Uploading and checking your world…'));const f=new FormData();f.append('role',role);appendFiles(f,'files',files);
+ try{const d=await api('/uploads',{method:'POST',body:f});if(n!==seq)return;if(!d.saves?.length)throw Error('No Minecraft PS3 save was found.');out.replaceChildren();const show=s=>{if(S.busy)return;S[role]={...s,files};const dl=el('dl',null,'pc3-facts');[['World',s.name],['Edition',s.edition],['Title ID',s.titleId],['Save folder',s.folder],['Status','Save hashes verified']].forEach(([k,v])=>dl.append(el('dt',k),el('dd',v||'Unknown')));out.querySelector('dl')?.remove();out.append(dl);reset();library()};if(d.saves.length>1){const sel=el('select');sel.setAttribute('aria-label','Choose which save to use');d.saves.forEach((s,i)=>sel.add(new Option(s.name+' ('+s.folder+')',i)));sel.onchange=()=>show(d.saves[sel.value]);out.append(el('p','Several saves found. Pick one:'),sel)}show(d.saves[0]);}catch(e){if(n===seq)out.replaceChildren(el('p',e.message))}finally{S.pending--;summary();}}
+ box.ondragover=e=>{e.preventDefault();if(!S.busy)box.classList.add('over')};box.ondragleave=()=>box.classList.remove('over');box.ondrop=e=>{e.preventDefault();box.classList.remove('over');if(S.busy)return;const f=[...e.dataTransfer.files];if(f.length===1&&/\.zip$/i.test(f[0].name))send(f);else {seq++;S[role]=null;reset();library();out.replaceChildren(el('p','Drop one ZIP file, or use “Choose save folder”.'));}};}
+function shownWorlds(){const q=$('q').value.toLowerCase(),c=$('cat').value;return worlds.filter(w=>(!c||w.category===c)&&(w.name+' '+(w.description||'')).toLowerCase().includes(q));}
+function library(){
+ const list=shownWorlds();
+ $('libMsg').textContent=libraryError||(list.length?'':worlds.length?'No worlds match your search.':'No library worlds are available yet. You can still upload your own world.');
+ $('selectionCount').textContent=`${S.selected.size} ${S.selected.size===1?'world':'worlds'} selected`+(S.selected.size>=BATCH_MAX?` (maximum ${BATCH_MAX} per ZIP)`:'');
+ const focusedId=document.activeElement?.dataset?.worldId;
+ $('lib').replaceChildren(...list.map(w=>{
+  const selected=S.selected.has(w.id),eligible=available(w);
+  const card=el('button',w.name,'pc3-card'+(selected?' on':''));
+  card.type='button';card.dataset.worldId=w.id;card.dataset.incompatible=eligible?'no':'yes';
+  card.setAttribute('aria-pressed',String(selected));
+  if(!eligible)card.title='This world is not compatible with your PS3 edition.';
+  card.onclick=()=>{if(S.busy)return;if(S.selected.has(w.id))S.selected.delete(w.id);else if(eligible&&S.selected.size<BATCH_MAX)S.selected.set(w.id,w);else return;reset();library()};
+  return card;
+ }));
+ if(focusedId){const focused=[...$('lib').children].find(x=>x.dataset.worldId===focusedId&&!x.disabled);focused?.focus({preventScroll:true});}
+ summary();
+}
+$('selectAll').onclick=()=>{if(S.busy)return;for(const w of shownWorlds()){if(S.selected.size>=BATCH_MAX)break;if(available(w))S.selected.set(w.id,w);}reset();library()};
+$('clearSelection').onclick=()=>{if(S.busy)return;S.selected.clear();reset();library()};
+// The Worker returns ordinary, single-save ZIPs. Merge their existing local
+// records and central directories without decompressing or altering any saves.
+// Only the central-directory offsets are changed. Blob slices avoid copying
+// the complete world payloads into a single large JavaScript ArrayBuffer.
+async function mergeSaveZips(results){
+ const parts=[],central=[],paths=new Set(),folders=new Set();let offset=0,count=0,centralSize=0;
+ const invalid=()=>{throw Error('The server returned an invalid save ZIP. No combined download was created.')};
+ for(const {blob,folder} of results){
+  if(!/^[A-Za-z0-9_-]{9,31}$/.test(folder||'')||folders.has(folder.toUpperCase())||blob.size<22)invalid();folders.add(folder.toUpperCase());
+  const tail=new DataView(await blob.slice(-22).arrayBuffer());
+  if(tail.getUint32(0,true)!==0x06054b50||tail.getUint16(4,true)||tail.getUint16(6,true)||tail.getUint16(20,true))invalid();
+  const n=tail.getUint16(10,true),size=tail.getUint32(12,true),start=tail.getUint32(16,true);
+  if(!n||n>256||tail.getUint16(8,true)!==n||start+size!==blob.size-22||size>1024*1024||offset+start>0xffffffff)invalid();
+  const bytes=new Uint8Array(await blob.slice(start,start+size).arrayBuffer()),v=new DataView(bytes.buffer);let p=0;const required=new Set(['PARAM.SFO','PARAM.PFD','GAMEDATA','METADATA']);
+  for(let i=0;i<n;i++){
+   if(p+46>size||v.getUint32(p,true)!==0x02014b50)invalid();
+   const nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),local=v.getUint32(p+42,true),compressed=v.getUint32(p+20,true),end=p+46+nl+xl+cl;
+   if(!nl||end>size||v.getUint16(p+34,true)||local+30>start||offset+local>0xffffffff)invalid();
+   const name=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(p+46,p+46+nl)),prefix=`PS3/SAVEDATA/${folder}/`,file=name.slice(prefix.length);
+   if(!name.startsWith(prefix)||!file||file.includes('/')||file.includes('\\')||file==='.'||file==='..'||/[\x00-\x1f\x7f]/.test(file)||paths.has(name.toUpperCase()))invalid();
+   const lh=new DataView(await blob.slice(local,local+30).arrayBuffer());
+   if(lh.getUint32(0,true)!==0x04034b50||lh.getUint16(26,true)!==nl||local+30+nl+lh.getUint16(28,true)+compressed>start)invalid();
+   const localName=new Uint8Array(await blob.slice(local+30,local+30+nl).arrayBuffer());if(!localName.every((b,j)=>b===bytes[p+46+j]))invalid();
+   paths.add(name.toUpperCase());required.delete(file);v.setUint32(p+42,offset+local,true);p=end;
+  }
+  if(p!==size||required.size)invalid();parts.push(blob.slice(0,start));central.push(bytes);offset+=start;centralSize+=size;count+=n;
+ }
+ if(!count||count>=65535||offset+centralSize>0xffffffff)invalid();
+ const end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,count,true);v.setUint16(10,count,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+ return new Blob([...parts,...central,end],{type:'application/zip'});
+}
+function makeForm(src,multi){const f=new FormData();f.append('mode',S.mode);f.append('outputSlot',newSlot()?'new':'base');if(!newSlot())f.append('acknowledgeOverwrite','yes');if(newSlot()){f.append('excludedFolders',JSON.stringify(S.usedSlots.slice(-256)));const name=$('worldName').value.trim();if(name&&!multi)f.append('worldName',name);}f.append('allowCrossRegion',crossAllowed()?'yes':'no');f.append('baseFolder',S.base.folder);appendFiles(f,'baseFiles',S.base.files);if(S.mode==='library')f.append('worldId',src.id);else{f.append('sourceFolder',src.folder);appendFiles(f,'sourceFiles',src.files)}return f;}
+async function convertOne(src,multi,progress){
+ let r;for(let attempt=0;;attempt++){try{r=await request('/convert',{method:'POST',body:makeForm(src,multi)});break;}catch(e){if(!multi||e.status!==429||attempt>=1)throw e;let seconds=Math.min(120,Math.max(1,Math.ceil(e.retryAfter)));for(;seconds>0;seconds--){$('status').textContent=`${progress} — waiting for the converter rate limit (${seconds}s). Keep this page open.`;await new Promise(resolve=>setTimeout(resolve,1000));}$('status').textContent=progress;}}
+ if(!r.headers.get('content-type')?.includes('application/zip'))throw Error('The server did not return a ZIP.');const blob=await r.blob();if(blob.size<22)throw Error('The returned ZIP is incomplete.');const folder=r.headers.get('X-PS3-Save-Folder');
+ if(multi&&(!folder||!folder.startsWith(S.base.titleId)||!newSlot()||folder===S.base.folder||S.usedSlots.includes(folder)))throw Error('A unique save slot could not be confirmed. Please retry.');
+ if(folder&&/^[A-Za-z0-9_-]{9,31}$/.test(folder)&&newSlot())S.usedSlots.push(folder);
+ return {blob,folder};
+}
+$('go').onclick=async()=>{if($('go').disabled)return;clearOutput();S.busy=true;summary();const src=chosen(),multi=multiple();let current='';
+ try{
+  let blob,filename;
+  if(multi){
+   $('batchProgress').hidden=false;$('batchProgress').max=src.length;$('batchProgress').value=S.batch.size;
+   for(const w of src){if(S.batch.has(w.id))continue;current=w.name;const progress=`Converting ${S.batch.size+1} of ${src.length}: ${w.name}`;$('status').textContent=progress+' — keep this page open.';const result=await convertOne(w,true,progress);await mergeSaveZips([result]);S.batch.set(w.id,result);$('batchProgress').value=S.batch.size;}
+   current='';$('status').textContent='Packaging all converted worlds into one ZIP…';blob=await mergeSaveZips(src.map(w=>S.batch.get(w.id)));filename=`minecraft-ps3-${src.length}-worlds.zip`;
+  }else{current=src[0].name;$('status').textContent='Preparing the world and rebuilding its PS3 signatures. Keep this page open…';const result=await convertOne(src[0],false,'Converting world');blob=result.blob;filename=result.folder&&/^[A-Za-z0-9_-]{9,31}$/.test(result.folder)?result.folder+'.zip':'minecraft-ps3-converted.zip';}
+  S.url=URL.createObjectURL(blob);$('dl').href=S.url;$('dl').download=filename;$('dl').textContent=multi?`Download all ${src.length} worlds (ZIP)`:'Download Converted World';$('dl').hidden=false;$('nextWorld').hidden=false;$('status').textContent=multi?`${src.length} worlds converted. Extract the ZIP to your USB drive and copy each save to your PS3. Your base world is still selected.`:'World prepared. '+(newSlot()?'A new save slot and PS3 menu name were generated. If the console reports an existing save, cancel the copy.':'It uses your base save slot and menu name.')+' Back up your saves before importing. Your base world is still selected for another conversion.';S.batch.clear();
+ }catch(e){$('status').textContent=(current?current+': ':'')+e.message+(multi?` ${S.batch.size} of ${src.length} worlds completed. Retry to resume; your selections and completed worlds are still here.`:' Your selections are still here, so you can retry.');}
+ finally{S.busy=false;summary();library()}
+};
+$('ack').onchange=summary;$('nextWorld').onclick=()=>{if(S.busy)return;$('worldName').value='';if(S.mode==='library'){S.selected.clear();reset();library();$('libSec').scrollIntoView({behavior:'smooth'});}else{document.querySelector('[data-clear-role=source]').click();$('srcSec').scrollIntoView({behavior:'smooth'});}};$('newSlot').onchange=()=>{reset();library()};$('worldName').oninput=()=>{reset();summary()};document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{if(S.busy)return;S.mode=r.value;$('libSec').hidden=r.value!=='library';$('srcSec').hidden=r.value!=='custom';reset();library()});document.querySelectorAll('.pc3-drop').forEach(drop);$('q').oninput=$('cat').onchange=library;
+api('/capabilities').then(d=>{caps={crossRegion:d.crossRegion===true,newSlot:d.newSlot===true};capsReady=true;library()}).catch(e=>{capsError=e.message;summary()});
+api('/worlds').then(d=>{worlds=d.worlds||[];[...new Set(worlds.map(w=>w.category).filter(Boolean))].forEach(c=>$('cat').add(new Option(c)));library()}).catch(e=>{libraryError=e.message+' The custom converter can still be used if the API is deployed.';library()});summary();window.addEventListener('pagehide',()=>{if(S.url)URL.revokeObjectURL(S.url)});
+})();
