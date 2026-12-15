@@ -1230,48 +1230,31 @@ html[data-season="winter"] .hero::before {
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-/* WINTER SNOW: three layers of /images/winter-snow.gif at different sizes and offsets so the
-   repeating tile is hard to spot. It is painted ABOVE page, header, hero and footer backgrounds but BEHIND
-   all content (text, cards, buttons, links). Never intercepts clicks. */
+/* WINTER SNOW: animated snow is limited to the navigation header. */
 html[data-season="winter"] body::before,
 html[data-season="winter"] body::after {content:none!important;animation:none!important;background-image:none!important;}
-#mc-snowfall{display:none!important;}
+#mc-snowfall,#winter-snow-gif{display:none!important;}
 :root { --snow-img: url('/images/winter-snow.gif'); }
+/* Preserve existing winter layout/stacking independently of the snow layer. */
 html[data-season="winter"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, footer) { position: relative; isolation: isolate; }
 html[data-season="winter"] body { isolation: isolate; }
-#winter-snow-gif,
-html[data-season="winter"] .nav-main::after,
-html[data-season="winter"] .category-hero::after,
-html[data-season="winter"] .map-hero::after,
-html[data-season="winter"] .hero::after,
-html[data-season="winter"] .band::after,
-html[data-season="winter"] footer::after {
+html[data-season="winter"] header .nav-main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   pointer-events: none !important;
   z-index: -1;
+  opacity: .68;
   background-image: var(--snow-img), var(--snow-img), var(--snow-img);
   background-size: 512px 128px, 512px 128px, 512px 128px;
   background-position: 46px 0, 205px 41px, 380px 87px;
   background-repeat: repeat;
-  background-attachment: fixed;
   image-rendering: pixelated;
 }
-html[data-season="winter"] .nav-main::after,
-html[data-season="winter"] .category-hero::after,
-html[data-season="winter"] .map-hero::after,
-html[data-season="winter"] .hero::after,
-html[data-season="winter"] .band::after,
-html[data-season="winter"] footer::after { content: ""; position: absolute; inset: 0; opacity: .68; }
-/* Page-level layer: fills the viewport behind everything, over the plain page background. */
-#winter-snow-gif {
-  position: fixed; inset: 0; width: 100vw; height: 100dvh; margin: 0; padding: 0;
-  opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s ease;
-}
-html[data-season="winter"] #winter-snow-gif { opacity: .68; visibility: visible; }
-/* The torch always stays above the snow, retaining its previous animation and click. */
+/* Keep the torch's existing stacking and respect reduced-motion preferences. */
 body > #torchWidget { z-index: 998; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-season="winter"] #winter-snow-gif { display: none; }
-  html[data-season="winter"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, footer)::after { display: none; }
+  html[data-season="winter"] header .nav-main::after { display: none; }
 }
 /* Snow on/off switch inside the theme menu (only shown while the Winter theme is active). */
 .snow-row{border-top:1px solid var(--border-c);margin-top:6px;padding-top:6px}
@@ -1285,7 +1268,7 @@ html:not([data-season="winter"]) .snow-row{display:none}
 @media(prefers-reduced-motion:reduce){.snow-thumb,.snow-track{transition:none}}
 /* Snow switched off by the visitor. */
 html[data-snow="off"] #winter-snow-gif{display:none!important}
-html[data-snow="off"] :is(.nav-main, .category-hero, .map-hero, .hero, .band, footer)::after{display:none!important}
+html[data-snow="off"] header .nav-main::after{display:none!important}
 /* THEME SWATCHES — four colors fill the entire swatch, including its curved ends.
    No border, padding, or contrasting edge halo around the first and last segments. */
 .season-swatch {box-sizing:border-box;flex:0 0 29px;width:29px;height:9px;
@@ -1339,7 +1322,6 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
 </style>
 </head>
 <body>
-<div id="winter-snow-gif" aria-hidden="true"></div>
 
 <header>
   <div class="nav-main">
