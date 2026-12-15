@@ -1,9 +1,9 @@
 (()=>{
-const API='/api/ps3', $=id=>document.getElementById(id), MAX=16*1024*1024, BATCH_MAX=24;
+const API='/api/ps3', $=id=>document.getElementById(id), MAX=16*1024*1024, BATCH_MAX=24, CONVERT_TIMEOUT_MS=180000, RATE_RETRIES=3;
 const S={mode:'library',base:null,source:null,selected:new Map(),batch:new Map(),busy:false,pending:0,url:null,usedSlots:[]}; let worlds=[],libraryError='',capsReady=false,capsError='',caps={crossRegion:false,newSlot:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-async function request(path,opt){let r;try{r=await fetch(API+path,{credentials:'same-origin',...opt})}catch{throw Error('Could not reach the server. Check your connection and try again.')}
- if(!r.ok){const d=await r.json().catch(()=>null);const err=Error((d?.error||(r.status===404?'The converter API is not deployed yet.':r.status===413?'That upload is too large.':'The server could not process this request.')).replace(/\bMiB\b/g,'megabytes'));err.status=r.status;err.retryAfter=Number(r.headers.get('Retry-After'))||60;throw err}return r;}
+async function request(path,opt){let r;try{r=await fetch(API+path,{credentials:'same-origin',...opt})}catch(e){if(opt?.signal?.aborted)throw Error('The conversion request timed out. Please retry.');throw Error('Could not reach the server. Check your connection and try again.')}
+ if(!r.ok){const d=await r.json().catch(()=>null);const err=Error((d?.error||(r.status===404?'The converter API is not deployed yet.':r.status===413?'That upload is too large.':r.status>=500?`The server could not process this request (HTTP ${r.status}).`:'The server could not process this request.')).replace(/\bMiB\b/g,'megabytes'));err.status=r.status;err.retryAfter=Number(r.headers.get('Retry-After'))||60;throw err}return r;}
 async function api(path,opt){const r=await request(path,opt);try{return await r.json()}catch{throw Error('The converter API is not deployed or returned an invalid response.')}}
 const crossAllowed=()=>caps.crossRegion;
 const chosen=()=>S.mode==='library'?[...S.selected.values()]:S.source?[S.source]:[];
@@ -88,8 +88,30 @@ async function mergeSaveZips(results){
 }
 function makeForm(src,multi){const f=new FormData();f.append('mode',S.mode);f.append('outputSlot',newSlot()?'new':'base');if(!newSlot())f.append('acknowledgeOverwrite','yes');if(newSlot()){f.append('excludedFolders',JSON.stringify(S.usedSlots.slice(-256)));const name=$('worldName').value.trim();if(name&&!multi)f.append('worldName',name);}f.append('allowCrossRegion',crossAllowed()?'yes':'no');f.append('baseFolder',S.base.folder);appendFiles(f,'baseFiles',S.base.files);if(S.mode==='library')f.append('worldId',src.id);else{f.append('sourceFolder',src.folder);appendFiles(f,'sourceFiles',src.files)}return f;}
 async function convertOne(src,multi,progress){
- let r;for(let attempt=0;;attempt++){try{r=await request('/convert',{method:'POST',body:makeForm(src,multi)});break;}catch(e){if(!multi||e.status!==429||attempt>=1)throw e;let seconds=Math.min(120,Math.max(1,Math.ceil(e.retryAfter)));for(;seconds>0;seconds--){$('status').textContent=`${progress} — waiting for the converter rate limit (${seconds}s). Keep this page open.`;await new Promise(resolve=>setTimeout(resolve,1000));}$('status').textContent=progress;}}
- if(!r.headers.get('content-type')?.includes('application/zip'))throw Error('The server did not return a ZIP.');const blob=await r.blob();if(blob.size<22)throw Error('The returned ZIP is incomplete.');const folder=r.headers.get('X-PS3-Save-Folder');
+ let blob,folder;
+ for(let attempt=0;;attempt++){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),CONVERT_TIMEOUT_MS);
+  let limited=null;
+  try{
+   const r=await request('/convert',{method:'POST',body:makeForm(src,multi),signal:controller.signal});
+   if(!r.headers.get('content-type')?.includes('application/zip'))throw Error('The server did not return a ZIP.');
+   blob=await r.blob();if(blob.size<22)throw Error('The returned ZIP is incomplete.');folder=r.headers.get('X-PS3-Save-Folder');
+   break;
+  }catch(e){
+   if(controller.signal.aborted)throw Error('The conversion request timed out. Please retry.');
+   if(e.status!==429||attempt>=RATE_RETRIES)throw e;
+   limited=e;
+  }finally{clearTimeout(timer);}
+  const seconds=Math.min(120,Math.max(1,Math.ceil(limited.retryAfter||60)))+2;
+  const deadline=Date.now()+seconds*1000;
+  while(Date.now()<deadline){
+   const remaining=Math.ceil((deadline-Date.now())/1000);
+   $('status').textContent=`${progress} — server rate limit. Retrying in ${remaining}s (${attempt+1}/${RATE_RETRIES}). Keep this page open.`;
+   await new Promise(resolve=>setTimeout(resolve,Math.min(1000,Math.max(1,deadline-Date.now()))));
+  }
+  $('status').textContent=progress;
+ }
  if(multi&&(!folder||!folder.startsWith(S.base.titleId)||!newSlot()||folder===S.base.folder||S.usedSlots.includes(folder)))throw Error('A unique save slot could not be confirmed. Please retry.');
  if(folder&&/^[A-Za-z0-9_-]{9,31}$/.test(folder)&&newSlot())S.usedSlots.push(folder);
  return {blob,folder};
