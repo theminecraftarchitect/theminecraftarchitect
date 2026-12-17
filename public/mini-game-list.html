@@ -1748,45 +1748,46 @@ html[data-snow="off"] header .nav-main::after{display:none!important}
 
 </style>
 <style id="sift-theme">
-/* ===== Sift theme: pink + blue mix (light and dark) ===== */
+/* ===== Sift theme =====
+   Primary (coral / salmon): buttons, selected states, toggles, hover borders.
+   Accent (teal / turquoise): links, link hovers, check marks, focus rings. */
 html[data-season="sift"]{
- --ink:#1F4E6E;--ink-deep:#123450;--parchment:#EAF3F9;
- --parchment-dim:rgba(240,168,180,.24);--ember:#B06070;
- --ember-bright:#F0A8B4;--ember-text:#A04C64;--sky:#A8CCE4;
- --sky-deep:#0C54B4;--charcoal:#16324A;
- --line:rgba(31,78,110,.26);--line-light:rgba(234,243,249,.24);
- --surface:#EAF3F9;--surface-alt:rgba(240,168,180,.24);
- --text-strong:#16324A;--text-soft:rgba(22,50,74,.78);
- --text-faint:rgba(22,50,74,.56);--border-c:rgba(31,78,110,.26);
- --icon-color:#16324A;
- --theme-shadow-rgb:18,52,80;--theme-cream-rgb:234,243,249;
- --theme-accent-rgb:176,96,112;--theme-bright-rgb:240,168,180;
- --theme-accent-deep-rgb:31,78,110;
+ --ink:#17252A;--ink-deep:#111C21;--parchment:#FAF1F0;
+ --parchment-dim:rgba(181,69,92,.08);--ember:#B5455C;
+ --ember-bright:#F28D99;--ember-text:#136F78;--sky:#4FD1D9;
+ --sky-deep:#136F78;--charcoal:#17252A;
+ --line:rgba(23,37,42,.18);--line-light:rgba(250,241,240,.18);
+ --surface:#FAF1F0;--surface-alt:rgba(181,69,92,.08);
+ --text-strong:#17252A;--text-soft:rgba(23,37,42,.78);
+ --text-faint:rgba(23,37,42,.58);--border-c:rgba(23,37,42,.18);
+ --icon-color:#17252A;
+ --theme-shadow-rgb:17,28,33;--theme-cream-rgb:250,241,240;
+ --theme-accent-rgb:19,111,120;--theme-bright-rgb:242,141,153;
+ --theme-accent-deep-rgb:23,37,42;
 }
 html[data-season="sift"][data-theme="dark"]{
- --surface:#0F2236;--surface-alt:#33284A;--text-strong:#F6EEF3;
- --text-soft:rgba(246,238,243,.82);--text-faint:rgba(246,238,243,.58);
- --border-c:rgba(240,168,180,.34);--line:rgba(240,168,180,.3);
- --line-light:rgba(240,168,180,.3);--icon-color:#F0A8B4;--ember-text:#F6B8C4;
- --ember:#C06A80;--ember-bright:#F6B8C4;--sky:#F0A8B4;--parchment-dim:rgba(240,168,180,.16);
+ --surface:#111C21;--surface-alt:#1B2A31;--parchment-dim:#1B2A31;
+ --text-strong:#F6E7E5;--text-soft:rgba(246,231,229,.8);--text-faint:rgba(246,231,229,.58);
+ --border-c:rgba(246,231,229,.16);--line:rgba(246,231,229,.16);--line-light:rgba(246,231,229,.16);
+ --icon-color:#F6E7E5;--ember:#F28D99;--ember-bright:#F9B3BB;--ember-text:#4FD1D9;
+ --sky:#4FD1D9;--theme-accent-rgb:79,209,217;
 }
-html[data-season="sift"][data-theme="dark"] .feature-block{border-color:rgba(240,168,180,.4);}
-html[data-season="sift"][data-theme="dark"] .feature-block:hover{border-color:#F6B8C4;}
-html[data-season="sift"][data-theme="dark"] .hero::before{
- background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(120,72,96,.14));
-}
+/* Dark text on the light salmon fills. */
+html[data-season="sift"][data-theme="dark"] :is(.btn-primary,.pc-version-row .pc-dl,.update-discord-btn,.season-option.season-confirmed,.legacy-note .ln-mark,.pc3 button:not(.pc3-card):not(#catBtn):not(.pc3-dd-option),.pc3-dd-option[aria-selected="true"]){color:#111C21;}
+html[data-season="sift"] :focus-visible{outline-color:var(--sky-deep);}
+html[data-season="sift"][data-theme="dark"] :focus-visible{outline-color:#4FD1D9;}
 html[data-season="sift"] .hero::before{
- background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(18,52,80,.08));
+ background:linear-gradient(90deg,rgba(17,28,33,.45),rgba(17,28,33,.1));
 }
 html[data-season="sift"] .feature-block{
- background:rgba(18,52,80,.64);border-color:rgba(168,204,228,.3);
+ background:rgba(17,28,33,.66);border-color:rgba(250,241,240,.22);
 }
 html[data-season="sift"] .feature-block:hover{
- background:rgba(18,52,80,.8);border-color:rgba(240,168,180,.55);
+ background:rgba(17,28,33,.82);border-color:#F28D99;
 }
-html[data-season="sift"] .feature-btn{background:var(--parchment);color:var(--ink-deep);}
-html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
-.season-swatch.sift{background:linear-gradient(90deg,#1F4E6E 0 25%,#B06070 25% 50%,#F0A8B4 50% 75%,#A8CCE4 75% 100%)}
+html[data-season="sift"] .feature-btn{background:#FAF1F0;color:#111C21;}
+html[data-season="sift"] .feature-block:hover .feature-btn{background:#F28D99;}
+.season-swatch.sift{background:linear-gradient(to right,#111C21 0 25%,#136F78 25% 50%,#B5455C 50% 75%,#F28D99 75% 100%)}
 </style>
 </head>
 <body>
@@ -4332,7 +4333,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="mg-map-content">
           <div class="mg-map-header">
             <div>
-              <h3 class="display${m.name.length > 27 ? ' mg-long-title' : ''}">${m.name}</h3>
+              <h3 class="display${m.name.length > 23 ? ' mg-long-title' : ''}">${m.name}</h3>
               <div class="mg-map-meta">
                 ${(() => {
                   const facts = [];

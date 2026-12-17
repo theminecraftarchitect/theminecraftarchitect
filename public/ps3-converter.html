@@ -1234,45 +1234,46 @@ html[data-snow="off"] header .nav-main::after{display:none!important}
 
 </style>
 <style id="sift-theme">
-/* ===== Sift theme: pink + blue mix (light and dark) ===== */
+/* ===== Sift theme =====
+   Primary (coral / salmon): buttons, selected states, toggles, hover borders.
+   Accent (teal / turquoise): links, link hovers, check marks, focus rings. */
 html[data-season="sift"]{
- --ink:#1F4E6E;--ink-deep:#123450;--parchment:#EAF3F9;
- --parchment-dim:rgba(240,168,180,.24);--ember:#B06070;
- --ember-bright:#F0A8B4;--ember-text:#A04C64;--sky:#A8CCE4;
- --sky-deep:#0C54B4;--charcoal:#16324A;
- --line:rgba(31,78,110,.26);--line-light:rgba(234,243,249,.24);
- --surface:#EAF3F9;--surface-alt:rgba(240,168,180,.24);
- --text-strong:#16324A;--text-soft:rgba(22,50,74,.78);
- --text-faint:rgba(22,50,74,.56);--border-c:rgba(31,78,110,.26);
- --icon-color:#16324A;
- --theme-shadow-rgb:18,52,80;--theme-cream-rgb:234,243,249;
- --theme-accent-rgb:176,96,112;--theme-bright-rgb:240,168,180;
- --theme-accent-deep-rgb:31,78,110;
+ --ink:#17252A;--ink-deep:#111C21;--parchment:#FAF1F0;
+ --parchment-dim:rgba(181,69,92,.08);--ember:#B5455C;
+ --ember-bright:#F28D99;--ember-text:#136F78;--sky:#4FD1D9;
+ --sky-deep:#136F78;--charcoal:#17252A;
+ --line:rgba(23,37,42,.18);--line-light:rgba(250,241,240,.18);
+ --surface:#FAF1F0;--surface-alt:rgba(181,69,92,.08);
+ --text-strong:#17252A;--text-soft:rgba(23,37,42,.78);
+ --text-faint:rgba(23,37,42,.58);--border-c:rgba(23,37,42,.18);
+ --icon-color:#17252A;
+ --theme-shadow-rgb:17,28,33;--theme-cream-rgb:250,241,240;
+ --theme-accent-rgb:19,111,120;--theme-bright-rgb:242,141,153;
+ --theme-accent-deep-rgb:23,37,42;
 }
 html[data-season="sift"][data-theme="dark"]{
- --surface:#0F2236;--surface-alt:#33284A;--text-strong:#F6EEF3;
- --text-soft:rgba(246,238,243,.82);--text-faint:rgba(246,238,243,.58);
- --border-c:rgba(240,168,180,.34);--line:rgba(240,168,180,.3);
- --line-light:rgba(240,168,180,.3);--icon-color:#F0A8B4;--ember-text:#F6B8C4;
- --ember:#C06A80;--ember-bright:#F6B8C4;--sky:#F0A8B4;--parchment-dim:rgba(240,168,180,.16);
+ --surface:#111C21;--surface-alt:#1B2A31;--parchment-dim:#1B2A31;
+ --text-strong:#F6E7E5;--text-soft:rgba(246,231,229,.8);--text-faint:rgba(246,231,229,.58);
+ --border-c:rgba(246,231,229,.16);--line:rgba(246,231,229,.16);--line-light:rgba(246,231,229,.16);
+ --icon-color:#F6E7E5;--ember:#F28D99;--ember-bright:#F9B3BB;--ember-text:#4FD1D9;
+ --sky:#4FD1D9;--theme-accent-rgb:79,209,217;
 }
-html[data-season="sift"][data-theme="dark"] .feature-block{border-color:rgba(240,168,180,.4);}
-html[data-season="sift"][data-theme="dark"] .feature-block:hover{border-color:#F6B8C4;}
-html[data-season="sift"][data-theme="dark"] .hero::before{
- background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(120,72,96,.14));
-}
+/* Dark text on the light salmon fills. */
+html[data-season="sift"][data-theme="dark"] :is(.btn-primary,.pc-version-row .pc-dl,.update-discord-btn,.season-option.season-confirmed,.legacy-note .ln-mark,.pc3 button:not(.pc3-card):not(#catBtn):not(.pc3-dd-option),.pc3-dd-option[aria-selected="true"]){color:#111C21;}
+html[data-season="sift"] :focus-visible{outline-color:var(--sky-deep);}
+html[data-season="sift"][data-theme="dark"] :focus-visible{outline-color:#4FD1D9;}
 html[data-season="sift"] .hero::before{
- background:linear-gradient(90deg,rgba(18,52,80,.36),rgba(18,52,80,.08));
+ background:linear-gradient(90deg,rgba(17,28,33,.45),rgba(17,28,33,.1));
 }
 html[data-season="sift"] .feature-block{
- background:rgba(18,52,80,.64);border-color:rgba(168,204,228,.3);
+ background:rgba(17,28,33,.66);border-color:rgba(250,241,240,.22);
 }
 html[data-season="sift"] .feature-block:hover{
- background:rgba(18,52,80,.8);border-color:rgba(240,168,180,.55);
+ background:rgba(17,28,33,.82);border-color:#F28D99;
 }
-html[data-season="sift"] .feature-btn{background:var(--parchment);color:var(--ink-deep);}
-html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
-.season-swatch.sift{background:linear-gradient(90deg,#1F4E6E 0 25%,#B06070 25% 50%,#F0A8B4 50% 75%,#A8CCE4 75% 100%)}
+html[data-season="sift"] .feature-btn{background:#FAF1F0;color:#111C21;}
+html[data-season="sift"] .feature-block:hover .feature-btn{background:#F28D99;}
+.season-swatch.sift{background:linear-gradient(to right,#111C21 0 25%,#136F78 25% 50%,#B5455C 50% 75%,#F28D99 75% 100%)}
 </style>
 </head>
 <body>
@@ -1376,7 +1377,7 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
 <main class="pc3"><div class="wrap">
   <p class="pc3-version"><strong>Compatibility:</strong> This tool has only been tested with Minecraft: PlayStation 3 Edition version 1.84 (the latest version).</p>
   <section class="pc3-start"><h2 class="display">Before you start: export your base world</h2>
-    <ol><li>Insert a USB drive into your PS3.</li><li>Go to Game → Saved Data Utility (PS3).</li><li>Select a Minecraft world you created and saved under your own profile. A disposable world is recommended if you plan to use the existing-slot fallback.</li><li>Press Triangle, select Copy and choose the USB drive.</li><li>Connect the drive to your computer.</li><li>Upload the save folder, or a ZIP of it.</li></ol>
+    <ol><li>Insert a USB drive into your PS3.</li><li>Go to Game → Saved Data Utility (PS3).</li><li>Select a Minecraft world you created and saved under your own profile.</li><li>Press Triangle, select Copy and choose the USB drive.</li><li>Connect the drive to your computer.</li><li>Compress the save folder into a ZIP file and upload it.</li></ol>
   </section>
   <fieldset class="pc3-modes"><legend>Which worlds do you want?</legend>
     <label><input type="radio" name="mode" value="library" checked><span><b>From our library</b>Choose one or more worlds from our library.</span></label>
@@ -1390,7 +1391,11 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
 
   <section id="libSec"><h2 class="display">2. Choose worlds</h2>
     <p>Choose up to 24 worlds, then convert them together into one ZIP.</p>
-    <div class="pc3-filter"><input id="q" type="search" placeholder="Search worlds" aria-label="Search worlds"><select id="cat" aria-label="Category"><option value="">All categories</option></select></div>
+    <div class="pc3-filter">
+      <label class="pc3-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search worlds…" aria-label="Search worlds" autocomplete="off"></label>
+      <div class="pc3-dd"><button type="button" id="catBtn" aria-haspopup="listbox" aria-expanded="false"><span id="catLabel">All categories</span><span aria-hidden="true">▾</span></button><div class="pc3-dd-menu" id="catMenu" role="listbox" aria-label="Category" hidden></div></div>
+      <select id="cat" hidden><option value="">All categories</option></select>
+    </div>
     <div class="pc3-selectbar"><span id="selectionCount" aria-live="polite">0 worlds selected</span><div><button type="button" id="selectAll">Select all shown</button><button type="button" id="clearSelection">Clear selection</button></div></div>
     <p id="libMsg" role="status">Loading worlds…</p>
     <div class="pc3-grid" id="lib"></div>
@@ -1407,16 +1412,12 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
     <div id="betaOptions" hidden class="pc3-beta">
       <h3>Conversion options</h3>
       <p class="pc3-note">Your worlds will automatically use your PS3 edition.</p>
-      <label class="pc3-ack" id="slotRow" hidden><input type="checkbox" id="newSlot" checked> Create a new save (keep your existing world)</label>
-      <p id="batchSlotNote" class="pc3-note" hidden>Multiple worlds always use separate save slots and their original names.</p>
       <div id="nameRow" hidden><label for="worldName">World name (optional)</label><input type="text" id="worldName" maxlength="127" placeholder="Use the source world's name" autocomplete="off"><p class="pc3-note">Changes the name shown in the PS3 menu only.</p></div>
     </div>
-    <label class="pc3-ack" id="ackRow"><input type="checkbox" id="ack"> I understand the converted world uses my base world’s save slot and can replace it on my PS3. I have backed up my saves.</label>
-    <button class="btn-primary" id="go" disabled>Convert World</button>
+    <div class="pc3-actions"><button class="btn-primary" type="button" id="go" disabled>Convert World</button></div>
     <progress id="batchProgress" hidden value="0" max="1" aria-label="World conversion progress"></progress>
     <div id="status" role="status" aria-live="polite"></div>
-    <a class="btn-primary" id="dl" hidden>Download Converted World</a>
-    <button class="btn-primary" type="button" id="nextWorld" hidden>Convert more worlds (keep base world)</button>
+    <div class="pc3-actions"><a class="btn-primary" id="dl" hidden>Download Converted World</a><button class="btn-primary" type="button" id="nextWorld" hidden>Convert more worlds (keep base world)</button></div>
   </section>
 
 
@@ -1425,12 +1426,14 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
     <ol><li>Back up your existing saves first.</li><li>Extract the downloaded ZIP to the root of a USB drive, keeping the <code>PS3/SAVEDATA/</code> folders.</li><li>Insert the drive into your PS3.</li><li>Go to Game → Saved Data Utility (PS3) and open the USB device.</li><li>Select each converted world, press Triangle and select Copy.</li><li>Launch Minecraft and open the world.</li></ol>
   </section>
 
-  <section><h2 class="display">Questions and troubleshooting</h2>
-    <details><summary>Why was my save rejected?</summary><p>Upload the whole save folder, including PARAM.SFO, PARAM.PFD and the world data. Copy it from the PS3 again if a file is missing or damaged.</p></details>
+  <section class="pc3-faq"><h2 class="display">Questions and troubleshooting</h2>
+    <div class="pc3-qa">
+    <details><summary>Why was my save rejected?</summary><p>ZIP the whole save folder, including PARAM.SFO, PARAM.PFD and the world data. Copy it from the PS3 again if a file is missing or damaged.</p></details>
     <details><summary>Will any region or title update work?</summary><p>Regional conversion is automatic for supported editions. Only the latest Minecraft PS3 version (1.84) is supported.</p></details>
     <details><summary>Can I reuse my base world?</summary><p>Yes, keep this page open and select more worlds to convert using the same base world.</p></details>
     <details><summary>The world doesn’t load on my PS3.</summary><p>Check the folder layout on the USB drive and that your game is up to date, then ask us on <a href="https://discord.theminecraftarchitect.com">Discord</a>.</p></details>
-    <p class="pc3-note">Privacy: uploads are processed in memory and are never saved to backend storage. Your selected files are held in this page until removed, refreshed or closed. The original library worlds are never modified. Maximum 16 megabytes per upload (24 megabytes extracted).</p>
+    </div>
+    <p class="pc3-note">Privacy: uploads are processed in memory and are never saved to backend storage. Your selected files are held in this page until removed, refreshed or closed. The original library worlds are never modified. Maximum 16 MB per upload.</p>
   </section>
 </div></main>
 
@@ -1444,8 +1447,8 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
 .pc3-modes label{display:flex;gap:12px;cursor:pointer}.pc3-modes label:has(:checked){border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
 .pc3-modes b{display:block}.pc3 input[type=radio]{accent-color:var(--ember)}
 .pc3-drop{border:2px dashed var(--border-c);text-align:center;margin-top:12px}.pc3-drop.over{border-color:var(--ember)}
-.pc3-drop button,.pc3-filter>*{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:9px 14px;margin:4px;cursor:pointer}
-.pc3-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.pc3-filter>*{margin:0}.pc3-filter input{flex:1;min-width:160px}.pc3-filter select{max-width:100%}
+.pc3-drop button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:9px 14px;margin:4px;cursor:pointer}
+.pc3-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 #libMsg:empty{display:none}#libMsg:not(:empty){margin:0 0 12px}
 .pc3-selectbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.9rem}.pc3-selectbar>div{display:flex;gap:8px;flex-wrap:wrap}.pc3-selectbar button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:6px 10px;cursor:pointer}.pc3-selectbar button:disabled{opacity:.45;cursor:not-allowed}#batchProgress{display:block;width:100%;height:10px;margin-top:16px;accent-color:var(--ember)}
 .pc3-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -1455,9 +1458,33 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F0A8B4;}
 .pc3-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin-bottom:16px}.pc3-facts dd{overflow-wrap:anywhere}
 .pc3 .btn-primary{border:0;cursor:pointer;display:inline-block;margin-top:8px;text-decoration:none}.pc3 .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .pc3-beta{border:1px solid var(--border-c);border-radius:6px;padding:16px;margin:16px 0;background:var(--surface-alt)}.pc3-beta h3{margin:0 0 8px}.pc3-beta #worldName{display:block;width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:10px;margin-top:8px}.pc3 [hidden]{display:none!important}.pc3-ack{display:flex;align-items:flex-start;gap:8px;margin:14px 0;line-height:1.5}.pc3-ack input{margin-top:5px;accent-color:var(--ember)}.pc3 details{margin-bottom:10px}.pc3 summary{cursor:pointer;font-weight:600}.pc3-note,#status{margin-top:14px}
+/* Buttons match the tutorial world download buttons */
+.pc3 button:not(.pc3-card):not(#catBtn):not(.pc3-dd-option),.pc3 a.btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0;padding:10px 16px;border:0;border-radius:6px;background:var(--ember);color:var(--parchment);font:600 13px/1.3 'IBM Plex Mono',monospace;text-align:center;cursor:pointer;transition:background .2s ease,transform .15s ease}
+.pc3 button:not(.pc3-card):not(#catBtn):not(.pc3-dd-option):hover:not(:disabled),.pc3 a.btn-primary:hover{background:var(--ember-bright);color:var(--ink-deep);transform:translateY(-1px)}
+.pc3 button:disabled:not(.pc3-card){opacity:.45;cursor:not-allowed}
+.pc3-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-top:14px}.pc3-actions:not(:has(>:not([hidden]))){display:none}
+.pc3-pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+/* Search and category, styled like the header search and theme menu */
+.pc3-search{position:relative;flex:1;min-width:180px}.pc3-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-faint);pointer-events:none}
+.pc3-search input,#catBtn{width:100%;height:42px;border:1px solid var(--border-c);border-radius:20px;background:var(--surface-alt);color:var(--text-strong);font:500 14px 'Inter',sans-serif;outline-offset:2px}
+.pc3-search input{padding:0 16px 0 40px}.pc3-search input:focus{outline:none;border-color:var(--ember);background:var(--surface)}
+.pc3-dd{position:relative;min-width:200px}#catBtn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;cursor:pointer}#catBtn:hover,#catBtn[aria-expanded="true"]{border-color:var(--ember)}
+.pc3-dd-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:20;width:100%;min-width:220px;max-height:280px;overflow-y:auto;padding:9px;border:1px solid var(--border-c);border-radius:12px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.17)}
+.pc3 .pc3-dd-option{display:block;width:100%;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;padding:9px 8px;font:500 12px/1.2 'Inter',sans-serif;cursor:pointer}.pc3 .pc3-dd-option:hover{background:var(--surface-alt)}.pc3 .pc3-dd-option[aria-selected="true"]{background:var(--ember);color:var(--parchment)}
+@media(max-width:520px){.pc3-search,.pc3-dd{flex:1 1 100%}}
+/* Compact, scrolling world list */
+.pc3 .pc3-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--border-c);border-radius:12px}.pc3 .pc3-grid:empty{display:none}
+.pc3 .pc3-card{min-height:38px;padding:6px 8px;font-size:12.5px;line-height:1.25}
+@media(max-width:760px){.pc3 .pc3-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:360px){.pc3 .pc3-grid{grid-template-columns:1fr}}
+/* Questions */
+.pc3-qa{border:1px solid var(--border-c);border-radius:12px;overflow:hidden;background:var(--surface-alt)}
+.pc3 .pc3-qa details{margin:0;padding:0;border:0;border-radius:0;background:none}.pc3 .pc3-qa details+details{border-top:1px solid var(--border-c)}
+.pc3-qa summary{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 18px;list-style:none;font:600 16px/1.4 'Fraunces',serif}.pc3-qa summary::-webkit-details-marker{display:none}
+.pc3-qa summary::after{content:"+";font:500 20px/1 'IBM Plex Mono',monospace;color:var(--ember-text)}.pc3-qa details[open] summary::after{content:"−"}.pc3-qa summary:hover{color:var(--ember-text)}
+.pc3 .pc3-qa details p{padding:0 18px 16px;color:var(--text-soft)}.pc3-qa a{color:var(--ember-text);text-decoration:underline}
 </style>
 
-<script src="/ps3-converter.js?v=7" defer></script>
+<script src="/ps3-converter.js?v=8" defer></script>
 
 <footer>
   <div class="wrap">
