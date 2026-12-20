@@ -4,9 +4,9 @@ export default {
     const url = new URL(request.url);
     let path = url.pathname;
 
-    // ---- PS3 Converter API ----
-    if (path.startsWith('/api/ps3/')) {
-      return env.PS3_CONVERTER.fetch(request);
+    // ---- PS3 Resigner API (legacy /api/ps3/* also forwarded) ----
+    if (path.startsWith('/api/ps3-resigner/') || path.startsWith('/api/ps3/')) {
+      return env.PS3_RESIGNER.fetch(request);
     }
 
     // Normalize trailing slashes (but keep root as "/")
@@ -16,6 +16,9 @@ export default {
 
     // ---- Permanent redirects: old URLs -> new canonical clean URLs ----
     const redirects = {
+      '/ps3-converter': '/ps3-resigner',
+      '/ps3-converter.html': '/ps3-resigner',
+      '/ps3-converter.js': '/ps3-resigner.js',
       '/nostalgic-seeds': '/mcpe-worlds',
       '/nostalgic-seeds/minecraft-pe-seeds': '/mcpe-worlds/mcpe-seeds',
       '/old-minecraft-worlds': '/java-edition-worlds',
@@ -61,7 +64,7 @@ export default {
       '/java-edition-worlds/community-worlds': '/community-worlds-list.html',
       '/mcpe-worlds/mcpe-worlds': '/mcpe-worlds-list.html',
       '/mcpe-worlds/mcpe-seeds': '/pe-seeds-list.html',
-      '/ps3-converter': '/ps3-converter.html',
+      '/ps3-resigner': '/ps3-resigner.html',
     };
 
     if (pageMap[path]) {
