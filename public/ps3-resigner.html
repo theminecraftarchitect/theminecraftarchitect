@@ -1420,8 +1420,20 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F28D99;}
       <div id="nameRow" hidden><label for="worldName">World name (optional)</label><input type="text" id="worldName" maxlength="127" placeholder="Use the source world's name" autocomplete="off"><p class="pc3-note">Changes the name shown in the PS3 menu only.</p></div>
     </div>
     <div class="pc3-actions"><button class="btn-primary" type="button" id="go" disabled>Resign World</button></div>
-    <progress id="batchProgress" hidden value="0" max="1" aria-label="World resigning progress"></progress>
+    <div id="progressPanel" hidden>
+      <div class="pc3-progress-label"><span id="batchProgressLabel">0 of 1 world completed</span><span id="batchPercent">0%</span></div>
+      <progress id="batchProgress" value="0" max="1" aria-labelledby="batchProgressLabel"></progress>
+      <div id="stageProgressWrap" hidden>
+        <div class="pc3-progress-label" id="stageProgressLabel">Resigning world…</div>
+        <progress id="stageProgress" aria-labelledby="stageProgressLabel"></progress>
+      </div>
+    </div>
     <div id="status" role="status" aria-live="polite"></div>
+    <aside id="didYouKnow" hidden aria-label="Minecraft trivia">
+      <h3 class="display">Did you know?</h3>
+      <p id="didYouKnowText" aria-live="off"></p>
+      <a href="https://minecraft.wiki/w/Module:DidYouKnow/facts" target="_blank" rel="noopener noreferrer">Minecraft Wiki</a>
+    </aside>
     <div class="pc3-actions"><a class="btn-primary" id="dl" hidden>Download Resigned World</a><button class="btn-primary" type="button" id="nextWorld" hidden>Resign more worlds (keep base world)</button></div>
   </section>
 
@@ -1455,7 +1467,27 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F28D99;}
 .pc3-drop button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:9px 14px;margin:4px;cursor:pointer}
 .pc3-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 #libMsg:empty{display:none}#libMsg:not(:empty){margin:0 0 12px}
-.pc3-selectbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.9rem}.pc3-selectbar>div{display:flex;gap:8px;flex-wrap:wrap}.pc3-selectbar button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:6px 10px;cursor:pointer}.pc3-selectbar button:disabled{opacity:.45;cursor:not-allowed}#batchProgress{display:block;width:100%;height:10px;margin-top:16px;accent-color:var(--ember)}
+.pc3-selectbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.9rem}.pc3-selectbar>div{display:flex;gap:8px;flex-wrap:wrap}.pc3-selectbar button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-c);border-radius:6px;padding:6px 10px;cursor:pointer}.pc3-selectbar button:disabled{opacity:.45;cursor:not-allowed}
+#progressPanel{margin-top:20px}
+.pc3-progress-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;font-size:.88rem;color:var(--text-strong);font-weight:500}
+#batchPercent{font-variant-numeric:tabular-nums;white-space:nowrap}
+#progressPanel progress{display:block;width:100%;height:12px;border:0;border-radius:8px;overflow:hidden;accent-color:var(--ember);background:var(--surface-alt)}
+#progressPanel progress::-webkit-progress-bar{background:var(--surface-alt);border-radius:8px;box-shadow:inset 0 0 0 1px var(--border-c)}
+#progressPanel progress[value]::-webkit-progress-value{background:var(--ember);border-radius:8px}
+#progressPanel progress[value]::-moz-progress-bar{background:var(--ember);border-radius:8px}
+#stageProgressWrap{margin-top:14px}
+#stageProgressWrap .pc3-progress-label{font-size:.81rem;color:var(--text-soft)}
+#progressPanel #stageProgress{height:6px}
+#stageProgress:indeterminate{appearance:none;background:linear-gradient(90deg,transparent 0%,var(--ember) 20%,var(--ember-bright) 55%,transparent 100%) 0% 0/40% 100% no-repeat,var(--surface-alt);box-shadow:inset 0 0 0 1px var(--border-c);animation:pc3-processing 1.8s ease-in-out infinite alternate}
+#stageProgress:indeterminate::-webkit-progress-bar{background:transparent;box-shadow:none}
+#stageProgress:indeterminate::-webkit-progress-value{background:transparent}
+#stageProgress:indeterminate::-moz-progress-bar{background:transparent}
+@keyframes pc3-processing{to{background-position:100% 0,0 0}}
+#didYouKnow{margin-top:18px;padding:16px 18px;background:var(--surface-alt);border:1px solid var(--border-c);border-radius:12px}
+#didYouKnow h3{font-size:1.12rem;color:var(--text-strong);margin:0 0 4px}
+#didYouKnow p{font-size:.9rem;line-height:1.55;min-height:3.1em;color:var(--text-strong)}
+#didYouKnow a{display:inline-block;margin-top:6px;font-size:.78rem;color:var(--ember-text);text-decoration:underline;text-underline-offset:2px}
+@media(prefers-reduced-motion:reduce){#stageProgress:indeterminate{animation:none;background-position:50% 0,0 0}}
 .pc3-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pc3-card{appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:60px;padding:10px 12px;border:1px solid var(--border-c);border-radius:6px;background:var(--surface-alt);color:inherit;font:inherit;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:background .15s,border-color .15s}
 .pc3-card:hover:not(:disabled){border-color:var(--ember)}.pc3-card.on{border-color:var(--ember);box-shadow:inset 0 0 0 2px var(--ember);background:var(--surface)}.pc3-card:focus-visible{outline:2px solid var(--ember);outline-offset:3px}.pc3-card:disabled{opacity:.55;cursor:not-allowed}
@@ -1493,7 +1525,7 @@ html[data-season="sift"] .feature-block:hover .feature-btn{background:#F28D99;}
 .pc3 .pc3-qa details p{padding:0 18px 16px;color:var(--text-soft)}.pc3-qa a{color:var(--ember-text);text-decoration:underline}
 </style>
 
-<script type="module" src="/ps3-resigner.js?v=12"></script>
+<script type="module" src="/ps3-resigner.js?v=13"></script>
 
 <footer>
   <div class="wrap">

@@ -1,7 +1,9 @@
 import { BATCH_MAX, BATTLE_CATEGORY, filteredLibrary, orderedLibrary, categoryName, selectWorld, switchBattleSize, validBatch } from './ps3-library-selection.js?v=2';
+import { createProgressDisplay } from './ps3-resigner-progress.js?v=1';
 import { RATE_RETRIES, SERVICE_RETRIES, BATCH_PAUSE_MS, retryableStatus, retryDelaySeconds, nextBatchPause } from './ps3-resigner-retry.js?v=1';
 (()=>{
 const API='/api/ps3-resigner', $=id=>document.getElementById(id), MAX=16*1024*1024, RESIGN_TIMEOUT_MS=180000;
+const displayProgress=createProgressDisplay($);
 const S={mode:'library',base:null,source:null,selected:new Map(),batch:new Map(),busy:false,pending:0,url:null,usedSlots:[],batchPauseMs:BATCH_PAUSE_MS}; let worlds=[],libraryError='',capsReady=false,capsError='',caps={crossRegion:false,newSlot:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function retrySeconds(value){if(!value)return null;const n=Number(value);if(Number.isFinite(n)&&n>=0)return n;const date=Date.parse(value);return Number.isFinite(date)?Math.max(0,(date-Date.now())/1000):null;}
@@ -32,7 +34,7 @@ function summary(){const b=S.base,src=chosen(),ok=compatibility(),sourceIds=[...
  $('selectAll').disabled=S.busy||S.selected.size>=BATCH_MAX||!shownWorlds().some(w=>available(w)&&!S.selected.has(w.id));
 }
 function clearOutput(){if(S.url)URL.revokeObjectURL(S.url);S.url=null;$('dl').removeAttribute('href');$('dl').hidden=true;$('nextWorld').hidden=true;$('status').textContent='';}
-function reset(){clearOutput();S.batch.clear();S.batchPauseMs=BATCH_PAUSE_MS;$('batchProgress').hidden=true;summary();}
+function reset(){clearOutput();S.batch.clear();S.batchPauseMs=BATCH_PAUSE_MS;displayProgress.reset();summary();}
 function appendFiles(f,key,files){f.append(key+'Paths',JSON.stringify(files.map(x=>x.webkitRelativePath||x.name)));files.forEach(x=>f.append(key,x,x.name));}
 function drop(box){const role=box.dataset.role,rawAllowed=role==='source',accepted=name=>/\.zip$/i.test(name)||(rawAllowed&&/\.mcs$/i.test(name)),invalid=rawAllowed?'Choose a ZIP or .mcs world file.':'Only ZIP files can be uploaded as base saves. Compress your complete save folder and try again.',out=el('div',null,'pc3-upload-result'),pick=el('div',null,'pc3-pick');
  const input=()=>{const i=el('input');i.type='file';i.hidden=true;i.accept=rawAllowed?'.zip,.mcs':'.zip';i.onchange=()=>{send([...i.files]);i.value=''};const b=el('button',rawAllowed?'Choose ZIP or MCS file':'Choose ZIP file');b.type='button';b.onclick=()=>i.click();pick.append(b,i)};
@@ -100,12 +102,14 @@ function makeForm(src,multi){const f=new FormData();f.append('mode',S.mode);f.ap
 async function resignOne(src,multi,progress){
  let blob,folder,rateRetries=0,serviceRetries=0;
  for(;;){
+  displayProgress.activity('Resigning '+src.name+'…');
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),RESIGN_TIMEOUT_MS);
   let failure=null;
   try{
    const r=await request('/resign',{method:'POST',body:makeForm(src,multi),signal:controller.signal});
    if(!r.headers.get('content-type')?.includes('application/zip'))throw Error('The server did not return a ZIP.');
+   displayProgress.activity('Receiving '+src.name+'…');
    try{blob=await r.blob();}catch{throw Object.assign(Error('The download was interrupted.'),{transient:true});}
    if(blob.size<22)throw Object.assign(Error('The returned ZIP is incomplete.'),{transient:true});folder=r.headers.get('X-PS3-Save-Folder');
    break;
@@ -119,12 +123,7 @@ async function resignOne(src,multi,progress){
   }finally{clearTimeout(timer);}
   const rate=failure.status===429,attempt=rate?rateRetries:serviceRetries,max=rate?RATE_RETRIES:SERVICE_RETRIES;
   const seconds=retryDelaySeconds({rate,attempt,retryAfter:failure.retryAfter});
-  const deadline=Date.now()+seconds*1000;
-  while(Date.now()<deadline){
-   const remaining=Math.ceil((deadline-Date.now())/1000);
-   $('status').textContent=`${progress} — ${rate?'server rate limit':'temporary server or connection issue'+(failure.status?' (HTTP '+failure.status+')':'')}. Retrying in ${remaining}s (${attempt}/${max}). Keep this page open.`;
-   await new Promise(resolve=>setTimeout(resolve,Math.min(1000,Math.max(1,deadline-Date.now()))));
-  }
+  await displayProgress.wait(seconds*1000,rate?'Waiting for server rate limit':'Waiting to retry',remaining=>`${progress} — ${rate?'server rate limit':'temporary server or connection issue'+(failure.status?' (HTTP '+failure.status+')':'')}. Retrying in ${remaining}s (${attempt}/${max}). Keep this page open.`);
   $('status').textContent=progress;
  }
  if(multi&&(!folder||!folder.startsWith(S.base.titleId)||!newSlot()||folder===S.base.folder||S.usedSlots.includes(folder)))throw Error('A unique save slot could not be confirmed. Please retry.');
@@ -133,15 +132,25 @@ async function resignOne(src,multi,progress){
 }
 $('go').onclick=async()=>{if($('go').disabled)return;if(S.mode==='library'&&!validBatch(chosen(),battleSize())){$('status').textContent='Select up to '+BATCH_MAX+' worlds and only one Battle map size.';return;}clearOutput();S.busy=true;summary();const src=chosen(),multi=multiple();let current='';
  try{
+  displayProgress.start(multi?S.batch.size:0,src.length);
   let blob,filename;
   if(multi){
-   $('batchProgress').hidden=false;$('batchProgress').max=src.length;$('batchProgress').value=S.batch.size;
-   for(const w of src){if(S.batch.has(w.id))continue;if(S.batch.size){$('status').textContent=`${S.batch.size} of ${src.length} worlds complete — preparing the next world…`;await new Promise(resolve=>setTimeout(resolve,S.batchPauseMs));}current=w.name;const progress=`Resigning ${S.batch.size+1} of ${src.length}: ${w.name}`;$('status').textContent=progress+' — keep this page open.';const result=await resignOne(w,true,progress);await mergeSaveZips([result]);S.batch.set(w.id,result);S.batchPauseMs=nextBatchPause(S.batchPauseMs,false);$('batchProgress').value=S.batch.size;}
-   current='';$('status').textContent='Packaging all resigned worlds into one ZIP…';blob=await mergeSaveZips(src.map(w=>S.batch.get(w.id)));filename=`minecraft-ps3-${src.length}-worlds.zip`;
+   for(const w of src){
+    if(S.batch.has(w.id))continue;
+    if(S.batch.size){
+     await displayProgress.wait(S.batchPauseMs,'Preparing next world',remaining=>`${S.batch.size} of ${src.length} worlds complete — starting next world in ${remaining}s…`);
+    }
+    current=w.name;const progress=`Resigning ${S.batch.size+1} of ${src.length}: ${w.name}`;
+    $('status').textContent=progress+' — keep this page open.';
+    const result=await resignOne(w,true,progress);
+    displayProgress.activity('Checking '+w.name+'…');await mergeSaveZips([result]);
+    S.batch.set(w.id,result);S.batchPauseMs=nextBatchPause(S.batchPauseMs,false);displayProgress.update(S.batch.size,src.length);
+   }
+   current='';displayProgress.activity('Packaging worlds into one ZIP…');$('status').textContent='Packaging all resigned worlds into one ZIP…';blob=await mergeSaveZips(src.map(w=>S.batch.get(w.id)));filename=`minecraft-ps3-${src.length}-worlds.zip`;
   }else{current=src[0].name;$('status').textContent='Preparing the world and rebuilding its PS3 signatures. Keep this page open…';const result=await resignOne(src[0],false,'Resigning world');blob=result.blob;filename=result.folder&&/^[A-Za-z0-9_-]{9,31}$/.test(result.folder)?result.folder+'.zip':'minecraft-ps3-resigned.zip';}
-  S.url=URL.createObjectURL(blob);$('dl').href=S.url;$('dl').download=filename;$('dl').textContent=multi?`Download all ${src.length} worlds (ZIP)`:'Download Resigned World';$('dl').hidden=false;$('nextWorld').hidden=false;$('status').textContent=multi?`${src.length} worlds resigned. Extract the ZIP to your USB drive and copy each save to your PS3. Your base world is still selected.`:'World prepared in a new save slot. If the console reports an existing save, cancel the copy. Back up your saves before importing. Your base world is still selected so you can resign more worlds.';S.batch.clear();
+  S.url=URL.createObjectURL(blob);displayProgress.update(src.length,src.length);$('dl').href=S.url;$('dl').download=filename;$('dl').textContent=multi?`Download all ${src.length} worlds (ZIP)`:'Download Resigned World';$('dl').hidden=false;$('nextWorld').hidden=false;$('status').textContent=multi?`${src.length} worlds resigned. Extract the ZIP to your USB drive and copy each save to your PS3. Your base world is still selected.`:'World prepared in a new save slot. If the console reports an existing save, cancel the copy. Back up your saves before importing. Your base world is still selected so you can resign more worlds.';S.batch.clear();
  }catch(e){$('status').textContent=(current?current+': ':'')+e.message+(multi?` ${S.batch.size} of ${src.length} worlds completed. Retry to resume; your selections and completed worlds are still here. Keep this page open.`:' Your selections are still here, so you can retry.');}
- finally{S.busy=false;summary();library()}
+ finally{displayProgress.stop();S.busy=false;summary();library()}
 };
 $('nextWorld').onclick=()=>{if(S.busy)return;$('worldName').value='';if(S.mode==='library'){S.selected.clear();reset();library();$('libSec').scrollIntoView({behavior:'smooth'});}else{document.querySelector('[data-clear-role=source]').click();$('srcSec').scrollIntoView({behavior:'smooth'});}};$('worldName').oninput=()=>{reset();summary()};document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{if(S.busy)return;S.mode=r.value;$('libSec').hidden=r.value!=='library';$('srcSec').hidden=r.value!=='custom';reset();library()});document.querySelectorAll('.pc3-drop').forEach(drop);$('q').oninput=$('cat').onchange=library;
 const dropdowns=[];
