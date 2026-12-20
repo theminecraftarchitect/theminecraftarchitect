@@ -1,11 +1,12 @@
 import { BATCH_MAX, BATTLE_CATEGORY, filteredLibrary, orderedLibrary, categoryName, selectWorld, switchBattleSize, validBatch } from './ps3-library-selection.js?v=2';
+import { RATE_RETRIES, SERVICE_RETRIES, BATCH_PAUSE_MS, retryableStatus, retryDelaySeconds, nextBatchPause } from './ps3-resigner-retry.js?v=1';
 (()=>{
-const API='/api/ps3-resigner', $=id=>document.getElementById(id), MAX=16*1024*1024, RESIGN_TIMEOUT_MS=180000, RATE_RETRIES=3, SERVICE_RETRIES=4, BATCH_PAUSE_MS=1500;
-const S={mode:'library',base:null,source:null,selected:new Map(),batch:new Map(),busy:false,pending:0,url:null,usedSlots:[]}; let worlds=[],libraryError='',capsReady=false,capsError='',caps={crossRegion:false,newSlot:false};
+const API='/api/ps3-resigner', $=id=>document.getElementById(id), MAX=16*1024*1024, RESIGN_TIMEOUT_MS=180000;
+const S={mode:'library',base:null,source:null,selected:new Map(),batch:new Map(),busy:false,pending:0,url:null,usedSlots:[],batchPauseMs:BATCH_PAUSE_MS}; let worlds=[],libraryError='',capsReady=false,capsError='',caps={crossRegion:false,newSlot:false};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function retrySeconds(value){if(!value)return null;const n=Number(value);if(Number.isFinite(n)&&n>=0)return n;const date=Date.parse(value);return Number.isFinite(date)?Math.max(0,(date-Date.now())/1000):null;}
 async function request(path,opt){let r;try{r=await fetch(API+path,{credentials:'same-origin',...opt})}catch(e){const err=Error(opt?.signal?.aborted?'The resigning request timed out.':'Could not reach the server. Check your connection and try again.');err.transient=true;throw err;}
- if(!r.ok){const d=await r.json().catch(()=>null);const detail=typeof d?.error==='string'?d.error:null;const ray=r.headers.get('CF-Ray');const err=Error((detail||(r.status===404?'The resigner API is not deployed yet.':r.status===413?'That upload is too large.':r.status>=500?`The server could not process this request (HTTP ${r.status}).`:'The server could not process this request.')).replace(/\bMiB\b/g,'MB')+(ray&&r.status>=500?` (Cloudflare Ray ID: ${ray})`:''));err.status=r.status;err.retryAfter=retrySeconds(r.headers.get('Retry-After'));err.transient=[502,503,504].includes(r.status)&&!detail;throw err;}return r;}
+ if(!r.ok){const d=await r.json().catch(()=>null);const detail=typeof d?.error==='string'?d.error:null;const ray=r.headers.get('CF-Ray');const err=Error((detail||(r.status===404?'The resigner API is not deployed yet.':r.status===413?'That upload is too large.':r.status>=500?`The server could not process this request (HTTP ${r.status}).`:'The server could not process this request.')).replace(/\bMiB\b/g,'MB')+(ray&&r.status>=500?` (Cloudflare Ray ID: ${ray})`:''));err.status=r.status;err.retryAfter=retrySeconds(r.headers.get('Retry-After'));err.transient=retryableStatus(r.status,detail);throw err;}return r;}
 async function api(path,opt){const r=await request(path,opt);try{return await r.json()}catch{throw Error('The resigner API is not deployed or returned an invalid response.')}}
 const crossAllowed=()=>caps.crossRegion;
 const chosen=()=>S.mode==='library'?[...S.selected.values()]:S.source?[S.source]:[];
@@ -31,7 +32,7 @@ function summary(){const b=S.base,src=chosen(),ok=compatibility(),sourceIds=[...
  $('selectAll').disabled=S.busy||S.selected.size>=BATCH_MAX||!shownWorlds().some(w=>available(w)&&!S.selected.has(w.id));
 }
 function clearOutput(){if(S.url)URL.revokeObjectURL(S.url);S.url=null;$('dl').removeAttribute('href');$('dl').hidden=true;$('nextWorld').hidden=true;$('status').textContent='';}
-function reset(){clearOutput();S.batch.clear();$('batchProgress').hidden=true;summary();}
+function reset(){clearOutput();S.batch.clear();S.batchPauseMs=BATCH_PAUSE_MS;$('batchProgress').hidden=true;summary();}
 function appendFiles(f,key,files){f.append(key+'Paths',JSON.stringify(files.map(x=>x.webkitRelativePath||x.name)));files.forEach(x=>f.append(key,x,x.name));}
 function drop(box){const role=box.dataset.role,rawAllowed=role==='source',accepted=name=>/\.zip$/i.test(name)||(rawAllowed&&/\.mcs$/i.test(name)),invalid=rawAllowed?'Choose a ZIP or .mcs world file.':'Only ZIP files can be uploaded as base saves. Compress your complete save folder and try again.',out=el('div',null,'pc3-upload-result'),pick=el('div',null,'pc3-pick');
  const input=()=>{const i=el('input');i.type='file';i.hidden=true;i.accept=rawAllowed?'.zip,.mcs':'.zip';i.onchange=()=>{send([...i.files]);i.value=''};const b=el('button',rawAllowed?'Choose ZIP or MCS file':'Choose ZIP file');b.type='button';b.onclick=()=>i.click();pick.append(b,i)};
@@ -114,9 +115,10 @@ async function resignOne(src,multi,progress){
    if(rate){if(rateRetries>=RATE_RETRIES)throw e;rateRetries++;}
    else {if(!e.transient||serviceRetries>=SERVICE_RETRIES)throw e;serviceRetries++;}
    failure=e;
+   if(multi)S.batchPauseMs=nextBatchPause(S.batchPauseMs,true);
   }finally{clearTimeout(timer);}
   const rate=failure.status===429,attempt=rate?rateRetries:serviceRetries,max=rate?RATE_RETRIES:SERVICE_RETRIES;
-  const seconds=Math.min(120,Math.max(1,Math.ceil(failure.retryAfter??(rate?60:[3,8,20,45][attempt-1]))))+2;
+  const seconds=retryDelaySeconds({rate,attempt,retryAfter:failure.retryAfter});
   const deadline=Date.now()+seconds*1000;
   while(Date.now()<deadline){
    const remaining=Math.ceil((deadline-Date.now())/1000);
@@ -134,11 +136,11 @@ $('go').onclick=async()=>{if($('go').disabled)return;if(S.mode==='library'&&!val
   let blob,filename;
   if(multi){
    $('batchProgress').hidden=false;$('batchProgress').max=src.length;$('batchProgress').value=S.batch.size;
-   for(const w of src){if(S.batch.has(w.id))continue;if(S.batch.size){$('status').textContent=`${S.batch.size} of ${src.length} worlds complete — preparing the next world…`;await new Promise(resolve=>setTimeout(resolve,BATCH_PAUSE_MS));}current=w.name;const progress=`Resigning ${S.batch.size+1} of ${src.length}: ${w.name}`;$('status').textContent=progress+' — keep this page open.';const result=await resignOne(w,true,progress);await mergeSaveZips([result]);S.batch.set(w.id,result);$('batchProgress').value=S.batch.size;}
+   for(const w of src){if(S.batch.has(w.id))continue;if(S.batch.size){$('status').textContent=`${S.batch.size} of ${src.length} worlds complete — preparing the next world…`;await new Promise(resolve=>setTimeout(resolve,S.batchPauseMs));}current=w.name;const progress=`Resigning ${S.batch.size+1} of ${src.length}: ${w.name}`;$('status').textContent=progress+' — keep this page open.';const result=await resignOne(w,true,progress);await mergeSaveZips([result]);S.batch.set(w.id,result);S.batchPauseMs=nextBatchPause(S.batchPauseMs,false);$('batchProgress').value=S.batch.size;}
    current='';$('status').textContent='Packaging all resigned worlds into one ZIP…';blob=await mergeSaveZips(src.map(w=>S.batch.get(w.id)));filename=`minecraft-ps3-${src.length}-worlds.zip`;
   }else{current=src[0].name;$('status').textContent='Preparing the world and rebuilding its PS3 signatures. Keep this page open…';const result=await resignOne(src[0],false,'Resigning world');blob=result.blob;filename=result.folder&&/^[A-Za-z0-9_-]{9,31}$/.test(result.folder)?result.folder+'.zip':'minecraft-ps3-resigned.zip';}
   S.url=URL.createObjectURL(blob);$('dl').href=S.url;$('dl').download=filename;$('dl').textContent=multi?`Download all ${src.length} worlds (ZIP)`:'Download Resigned World';$('dl').hidden=false;$('nextWorld').hidden=false;$('status').textContent=multi?`${src.length} worlds resigned. Extract the ZIP to your USB drive and copy each save to your PS3. Your base world is still selected.`:'World prepared in a new save slot. If the console reports an existing save, cancel the copy. Back up your saves before importing. Your base world is still selected so you can resign more worlds.';S.batch.clear();
- }catch(e){$('status').textContent=(current?current+': ':'')+e.message+(multi?` ${S.batch.size} of ${src.length} worlds completed. Retry to resume; your selections and completed worlds are still here.`:' Your selections are still here, so you can retry.');}
+ }catch(e){$('status').textContent=(current?current+': ':'')+e.message+(multi?` ${S.batch.size} of ${src.length} worlds completed. Retry to resume; your selections and completed worlds are still here. Keep this page open.`:' Your selections are still here, so you can retry.');}
  finally{S.busy=false;summary();library()}
 };
 $('nextWorld').onclick=()=>{if(S.busy)return;$('worldName').value='';if(S.mode==='library'){S.selected.clear();reset();library();$('libSec').scrollIntoView({behavior:'smooth'});}else{document.querySelector('[data-clear-role=source]').click();$('srcSec').scrollIntoView({behavior:'smooth'});}};$('worldName').oninput=()=>{reset();summary()};document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{if(S.busy)return;S.mode=r.value;$('libSec').hidden=r.value!=='library';$('srcSec').hidden=r.value!=='custom';reset();library()});document.querySelectorAll('.pc3-drop').forEach(drop);$('q').oninput=$('cat').onchange=library;
